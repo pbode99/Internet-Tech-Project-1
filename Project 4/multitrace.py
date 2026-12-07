@@ -66,6 +66,7 @@ def parse_icmp_error(ancdata):
             "icmp_type": ee_type,
             "icmp_code": ee_code,
         }
+    return None
 
 class UDPTracer:
     """Send unprivileged UDP probes and read Linux ICMP socket error queue."""
