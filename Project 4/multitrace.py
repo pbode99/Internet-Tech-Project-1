@@ -32,7 +32,9 @@ def blank_result():
 def configure_probe_socket(sock, ttl):
     """TODO 1: Set IPv4 TTL and enable the Linux error queue."""
     # TODO 1: complete the function.
-    raise NotImplementedError("TODO 1: configure_probe_socket")
+    sock.setsockopt(socket.IPPROTO_IP, socket.IP_TTL, ttl)
+    sock.setsockopt(socket.IPPROTO_IP, IP_RECVERR, 1)
+    # raise NotImplementedError("TODO 1: configure_probe_socket")
 
 def parse_icmp_error(ancdata):
     """TODO 2: Decode Linux sock_extended_err + offender sockaddr_in.
