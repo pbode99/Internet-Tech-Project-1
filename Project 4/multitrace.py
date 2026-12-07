@@ -193,7 +193,59 @@ def compare_destinations(left, right):
     Missing replies are UNKNOWN, not a confirmed routing difference.
     """
     # TODO 5: complete the function.
-    raise NotImplementedError("TODO 5: compare_destinations")
+    # raise NotImplementedError("TODO 5: compare_destinations")
+    left_by_ttl = {h["ttl"]: summarize_hop(h) for h in left["hops"]}
+    right_by_ttl = {h["ttl"]: summarize_hop(h) for h in right["hops"]}
+    common_ttls = sorted(set(left_by_ttl) & set(right_by_ttl))
+
+    per_hop = []
+    for ttl in common_ttls:
+        l_sum = left_by_ttl[ttl]
+        r_sum = right_by_ttl[ttl]
+        l_set = set(l_sum["routers"])
+        r_set = set(r_sum["routers"])
+
+        if not l_set or not r_set:
+            status = "unknown"
+        elif l_set == r_set:
+            status = "same"
+        else:
+            status = "different"
+
+        if l_sum["median_rtt_ms"] is not None and r_sum["median_rtt_ms"] is not None:
+            median_delta_ms = round(r_sum["median_rtt_ms"] - l_sum["median_rtt_ms"], 3)
+        else:
+            median_delta_ms = None
+
+        per_hop.append({
+            "ttl": ttl,
+            "left_routers": l_sum["routers"],
+            "right_routers": r_sum["routers"],
+            "status": status,
+            "median_delta_ms": median_delta_ms,
+        })
+
+    shared_prefix = 0
+    expected_ttl = 1
+    for entry in per_hop:
+        if entry["ttl"] == expected_ttl and entry["status"] == "same":
+            shared_prefix += 1
+            expected_ttl += 1
+        else:
+            break
+
+    first_diff_ttl = next(
+        (entry["ttl"] for entry in per_hop if entry["status"] == "different"),
+        None,
+    )
+
+    return {
+        "left": left["destination"],
+        "right": right["destination"],
+        "shared_observed_prefix_hops": shared_prefix,
+        "first_observed_difference_ttl": first_diff_ttl,
+        "per_hop": per_hop,
+    }
 
 def print_trace(run):
     print(f"\nDestination: {run['destination']}  [{run['dest_ip']}]")
