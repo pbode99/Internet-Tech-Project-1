@@ -125,7 +125,32 @@ class UDPTracer:
          "reached": False, "hops": [{"ttl":1,"probes":[...]}]}
         """
         # TODO 3: implement this function.
-        raise NotImplementedError("TODO 3: trace_destination")
+        # raise NotImplementedError("TODO 3: trace_destination")
+        dest_ip = socket.gethostbyname(destination)
+        hops = []
+        reached = False
+
+        for ttl in range(1, self.max_hops + 1):
+            probes = []
+            for _ in range(self.probes):
+                result = self.send_probe(dest_ip, ttl)
+                probes.append(result)
+                if (
+                    result["ip"] == dest_ip
+                    and result["icmp_type"] == ICMP_DEST_UNREACHABLE
+                    and result["icmp_code"] == ICMP_PORT_UNREACHABLE
+                ):
+                    reached = True
+            hops.append({"ttl": ttl, "probes": probes})
+            if reached:
+                break
+
+        return {
+            "destination": destination,
+            "dest_ip": dest_ip,
+            "reached": reached,
+            "hops": hops,
+        }
 
 
 def summarize_hop(hop):
