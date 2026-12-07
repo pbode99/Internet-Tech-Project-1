@@ -43,7 +43,29 @@ def parse_icmp_error(ancdata):
     See `man 7 ip` and `man 7 recvmsg`. Only accept ICMP-origin errors.
     """
     # TODO 2: complete the function.
-    raise NotImplementedError("TODO 2: parse_icmp_error")
+    # raise NotImplementedError("TODO 2: parse_icmp_error")
+    for cmsg_level, cmsg_type, cmsg_data in ancdata:
+        if cmsg_level != socket.IPPROTO_IP or cmsg_type != IP_RECVERR:
+            continue
+        # Need at least 16 bytes (sock_extended_err) + 8 bytes (family, port, IPv4 addr)
+        if len(cmsg_data) < 24:
+            continue
+
+        ee_errno, ee_origin, ee_type, ee_code, _pad, _info, _data = struct.unpack(
+            "=IBBBBII", cmsg_data[:16]
+        )
+        if ee_origin != SO_EE_ORIGIN_ICMP:
+            continue
+
+        sin_family, _sin_port, sin_addr = struct.unpack("=HH4s", cmsg_data[16:24])
+        if sin_family != socket.AF_INET:
+            continue
+
+        return {
+            "ip": socket.inet_ntoa(sin_addr),
+            "icmp_type": ee_type,
+            "icmp_code": ee_code,
+        }
 
 class UDPTracer:
     """Send unprivileged UDP probes and read Linux ICMP socket error queue."""
