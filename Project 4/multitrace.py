@@ -159,7 +159,32 @@ def summarize_hop(hop):
     Example: [8ms, timeout, 12ms] -> rate 2/3, median 10ms.
     """
     # TODO 4: complete the function.
-    raise NotImplementedError("TODO 4: summarize_hop")
+    # raise NotImplementedError("TODO 4: summarize_hop")
+    probes = hop["probes"]
+    probe_count = len(probes)
+    routers = sorted({p["ip"] for p in probes if p["ip"] is not None})
+    rtts = [p["rtt_ms"] for p in probes if p["rtt_ms"] is not None]
+    responses = len(rtts)
+    reply_rate = round(responses / probe_count, 3) if probe_count > 0 else 0.0
+
+    if rtts:
+        min_rtt_ms = round(min(rtts), 3)
+        median_rtt_ms = round(statistics.median(rtts), 3)
+        max_rtt_ms = round(max(rtts), 3)
+    else:
+        min_rtt_ms = None
+        median_rtt_ms = None
+        max_rtt_ms = None
+
+    return {
+        "routers": routers,
+        "responses": responses,
+        "probe_count": probe_count,
+        "reply_rate": reply_rate,
+        "min_rtt_ms": min_rtt_ms,
+        "median_rtt_ms": median_rtt_ms,
+        "max_rtt_ms": max_rtt_ms,
+    }
 
 def compare_destinations(left, right):
     """TODO 5: Compare observed router sets at matching TTL values.
